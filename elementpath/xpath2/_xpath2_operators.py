@@ -744,8 +744,23 @@ def select__element_kind_test(self: XPathFunction, context: ta.ContextType = Non
                         yield item
                     elif self[0].symbol != '*':
                         yield item
-                elif is_instance(item.typed_value, type_annotation, self.parser):
+                elif _element_derives_from(item, type_annotation, self.parser):
                     yield item
+
+
+def _element_derives_from(item: ElementNode, type_annotation: str,
+                          parser: ta.XPathParserType) -> bool:
+    """
+    XPath 2.0 2.5.4.2: element(*, T) matches when derives-from(AT, T), where AT is
+    the element's type annotation. The test is on the annotation, not a cast of the
+    typed value, which has no meaning when T is a complex type.
+    """
+    schema = parser.schema
+    if schema is not None:
+        expected = schema.get_type(get_expanded_name(type_annotation, parser.namespaces))
+        if expected is not None:
+            return item.xsd_type is not None and item.xsd_type.is_derived(expected)
+    return is_instance(item.typed_value, type_annotation, parser)
 
 
 @method('element')

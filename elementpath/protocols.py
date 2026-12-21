@@ -196,6 +196,13 @@ class XsdTypeProtocol(XsdComponentProtocol, Protocol):
         """Returns `True` if it's a simpleType derived from xs:ID, `False` otherwise."""
         ...
 
+    def is_derived(self, other: Any, derivation: Optional[str] = None) -> bool:
+        """
+        Returns `True` if the type is *other* or is derived from it, `False` otherwise.
+        If *derivation* is given, only that derivation method is considered.
+        """
+        ...
+
     def is_qname(self) -> bool:
         """Returns `True` if it's a simpleType derived from xs:QName, `False` otherwise."""
         ...
