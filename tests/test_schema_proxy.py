@@ -797,6 +797,41 @@ class XMLSchemaProxyTest(xpath_test_class.XPathTestCase):
         self.assertEqual(context.root.children[5].xsd_element.name,
                          '{http://xpath.test/ns}p1')
 
+    def test_element_kind_test_with_complex_type(self):
+        # element(*, T) matches when the element's type annotation derives from T
+        # (XPath 2.0 section 2.5.4.2); T may be a complex type (issue #115).
+        schema = xmlschema.XMLSchema11(dedent("""
+            <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+                    xmlns:p="http://xpath.test/ns"
+                    targetNamespace="http://xpath.test/ns"
+                    elementFormDefault="qualified">
+                <xs:complexType name="Base"/>
+                <xs:complexType name="Derived">
+                    <xs:complexContent><xs:extension base="p:Base"/></xs:complexContent>
+                </xs:complexType>
+                <xs:complexType name="Other"/>
+                <xs:element name="b" type="p:Base"/>
+                <xs:element name="d" type="p:Derived"/>
+                <xs:element name="o" type="p:Other"/>
+                <xs:element name="root">
+                    <xs:complexType>
+                        <xs:choice maxOccurs="unbounded">
+                            <xs:element ref="p:b"/>
+                            <xs:element ref="p:d"/>
+                            <xs:element ref="p:o"/>
+                        </xs:choice>
+                        <xs:assert test="count(element(*, p:Base)) le 1"/>
+                    </xs:complexType>
+                </xs:element>
+            </xs:schema>"""))
+
+        ns = 'xmlns="http://xpath.test/ns"'
+        self.assertTrue(schema.is_valid(f'<root {ns}><d/></root>'))
+        self.assertTrue(schema.is_valid(f'<root {ns}><b/></root>'))
+        self.assertTrue(schema.is_valid(f'<root {ns}><d/><o/><o/></root>'))
+        self.assertFalse(schema.is_valid(f'<root {ns}><d/><d/></root>'))
+        self.assertFalse(schema.is_valid(f'<root {ns}><b/><d/></root>'))
+
 
 @unittest.skipIf(xmlschema is None or lxml_etree is None, "both xmlschema and lxml required")
 class LxmlXMLSchemaProxyTest(XMLSchemaProxyTest):
